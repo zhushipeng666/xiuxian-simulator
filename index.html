@@ -1,0 +1,844 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>洪荒纪元 · 修仙模拟器 v3.0</title>
+<style>
+:root{--bg:#060b14;--panel:#0f1629;--border:#1a2744;--accent:#4da6ff;--gold:#f0b90b;--red:#ff4757;--green:#2ed573;--purple:#a855f7;--cyan:#22d3ee;--text:#e2e8f0;--dim:#8899aa;--card:#111d33;--hover:#1a2d4a;--pink:#ff6b9d}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Microsoft YaHei',PingFang SC,sans-serif;background:var(--bg);color:var(--text);height:100vh;overflow:hidden;user-select:none;-webkit-user-select:none}
+#app{display:flex;height:100vh;position:relative}
+
+/* Background scenes */
+#bg-scene{position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.25;transition:opacity 1.5s}
+#bg-scene canvas{width:100%;height:100%}
+#app>*{position:relative;z-index:1}
+
+#sidebar{width:160px;background:var(--panel);border-right:1px solid var(--border);padding:12px 6px;display:flex;flex-direction:column;flex-shrink:0;overflow-y:auto;gap:2px}
+#sidebar .logo{padding:0 6px 12px;border-bottom:1px solid var(--border);margin-bottom:6px;text-align:center}
+#sidebar .logo h2{font-size:15px;color:var(--gold);text-shadow:0 0 20px rgba(240,185,11,.3)}
+#sidebar .logo span{font-size:10px;color:var(--dim)}
+.nav-btn{width:100%;padding:8px 10px;margin:1px 0;background:none;border:none;color:var(--dim);text-align:left;font-size:13px;cursor:pointer;border-radius:6px;transition:.15s;font-family:inherit;display:flex;align-items:center;gap:6px}
+.nav-btn:hover{background:var(--hover);color:var(--text)}
+.nav-btn.active{background:linear-gradient(135deg,#1a3a6b,#0f2748);color:#fff;box-shadow:0 0 15px rgba(77,166,255,.2)}
+#sidebar .save-row{display:flex;gap:4px;flex-wrap:wrap;padding-top:8px;border-top:1px solid var(--border);margin-top:auto}
+#sidebar .save-row button{flex:1;padding:6px 2px;font-size:11px;border-radius:4px;border:none;cursor:pointer;font-family:inherit;min-width:28px;transition:.15s}
+.btn-sm{background:var(--card);color:var(--dim)}.btn-sm:hover{background:var(--hover);color:var(--text)}
+.btn-accent{background:var(--accent);color:#fff}.btn-accent:hover{opacity:.85}
+.btn-gold{background:linear-gradient(135deg,#b8860b,#f0b90b);color:#000}.btn-gold:hover{opacity:.85}
+.btn-red{background:var(--red);color:#fff}.btn-red:hover{opacity:.85}
+.btn-green{background:var(--green);color:#000}.btn-green:hover{opacity:.85}
+.btn-purple{background:var(--purple);color:#fff}.btn-purple:hover{opacity:.85}
+.btn-pink{background:var(--pink);color:#fff}.btn-pink:hover{opacity:.85}
+
+#main{flex:1;display:flex;flex-direction:column;overflow:hidden}
+#game-area{flex:1;overflow-y:auto;overflow-x:hidden;padding:20px 24px;scroll-behavior:smooth}
+.panel-title{font-size:22px;font-weight:800;color:var(--gold);margin-bottom:16px;padding-bottom:10px;border-bottom:2px solid var(--border);display:flex;align-items:center;gap:8px;text-shadow:0 0 20px rgba(240,185,11,.2)}
+.panel-title .sub{font-size:13px;font-weight:400;color:var(--dim)}
+
+/* Cards */
+.card-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px;transition:.2s;position:relative;overflow:hidden}
+.card:hover{border-color:#2a3d66;box-shadow:0 4px 20px rgba(0,0,0,.3)}
+.card .card-label{font-size:11px;color:var(--dim);text-transform:uppercase;letter-spacing:1px;margin-bottom:4px}
+.card .card-value{font-size:20px;font-weight:700}
+.card .card-icon{position:absolute;right:12px;top:12px;font-size:28px;opacity:.3}
+.bar-wrap{background:#0a1226;border-radius:6px;height:8px;margin-top:6px;overflow:hidden}
+.bar{height:100%;border-radius:6px;transition:width .4s ease-out;position:relative}
+.bar::after{content:'';position:absolute;top:0;left:0;right:0;height:50%;background:rgba(255,255,255,.2);border-radius:6px 6px 0 0}
+.bar-blue{background:linear-gradient(90deg,#1e5daa,#4da6ff);box-shadow:0 0 8px rgba(77,166,255,.3)}
+.bar-gold{background:linear-gradient(90deg,#8b6914,#f0b90b);box-shadow:0 0 8px rgba(240,185,11,.3)}
+.bar-green{background:linear-gradient(90deg,#1a7a3a,#2ed573);box-shadow:0 0 8px rgba(46,213,115,.3)}
+.bar-purple{background:linear-gradient(90deg,#5b21b6,#a855f7);box-shadow:0 0 8px rgba(168,85,247,.3)}
+.bar-red{background:linear-gradient(90deg,#991b1b,#ff4757);box-shadow:0 0 8px rgba(255,71,87,.3)}
+.bar-pink{background:linear-gradient(90deg,#9b1d5e,#ff6b9d)}
+.bar-cyan{background:linear-gradient(90deg,#0e7490,#22d3ee)}
+
+/* Event */
+.event-box{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:24px;margin-bottom:16px}
+.event-box .event-title{font-size:20px;font-weight:800;color:var(--cyan);margin-bottom:12px;text-shadow:0 0 15px rgba(34,211,238,.2)}
+.event-box .event-scene{width:100%;height:120px;border-radius:12px;margin-bottom:16px;position:relative;overflow:hidden;background:var(--hover)}
+.event-box .event-desc{line-height:1.8;margin-bottom:18px;font-size:15px}
+.option-btn{display:block;width:100%;padding:14px 18px;margin-bottom:8px;background:var(--panel);border:1px solid var(--border);border-radius:10px;color:var(--text);text-align:left;cursor:pointer;font-size:14px;transition:.15s;font-family:inherit;position:relative}
+.option-btn:hover{background:var(--hover);border-color:var(--accent);transform:translateX(3px)}
+.option-btn .tag{display:inline-block;padding:2px 8px;border-radius:4px;font-size:11px;margin-left:6px;font-weight:700}
+.tag-rate{background:#1a3a1a;color:var(--green)}
+.tag-risk{background:#3a1a1a;color:var(--red)}
+.tag-info{background:#1a2a3a;color:var(--accent)}
+.free-row{display:flex;gap:8px;margin-top:12px}
+.free-row input{flex:1;padding:12px 16px;background:var(--panel);border:1px solid var(--border);border-radius:10px;color:var(--text);font-size:14px;font-family:inherit;outline:none}
+.free-row input:focus{border-color:var(--accent)}
+.free-row button{padding:12px 24px;white-space:nowrap}
+
+/* Combat */
+.combat-scene{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:24px;margin-bottom:16px}
+.combat-row{display:flex;align-items:center;justify-content:space-around;gap:20px;flex-wrap:wrap}
+.combat-entity{text-align:center;min-width:120px}
+.combat-entity .avatar{width:80px;height:80px;border-radius:50%;margin:0 auto 10px;display:flex;align-items:center;justify-content:center;font-size:36px;border:3px solid var(--border);transition:.3s}
+.combat-entity .avatar.shake{animation:shake .4s}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.combat-entity .name{font-weight:700;margin-bottom:4px}
+.combat-entity .hp-label{font-size:11px;color:var(--dim)}
+.combat-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:16px}
+.combat-actions button{padding:10px 18px;border-radius:8px;border:none;cursor:pointer;font-family:inherit;font-size:14px;transition:.15s}
+.combat-log{max-height:120px;overflow-y:auto;margin-top:12px;padding:8px;background:var(--bg);border-radius:8px;font-size:12px}
+.dmg-num{position:absolute;font-weight:800;font-size:24px;animation:dmgUp .8s forwards;pointer-events:none;z-index:10}
+@keyframes dmgUp{0%{opacity:1;transform:translateY(0) scale(1)}100%{opacity:0;transform:translateY(-40px) scale(1.5)}}
+
+/* Alchemy */
+.alchemy-area{display:flex;gap:16px;flex-wrap:wrap}
+.herb-list{flex:1;min-width:200px}
+.herb-item{padding:10px 14px;margin:4px 0;background:var(--card);border:1px solid var(--border);border-radius:8px;cursor:pointer;display:flex;justify-content:space-between;transition:.15s}
+.herb-item:hover{border-color:var(--green)}
+.herb-item.selected{border-color:var(--gold);background:var(--hover)}
+.cauldron{flex:2;min-width:280px;background:var(--card);border:2px solid var(--border);border-radius:16px;padding:20px;text-align:center;min-height:200px;display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative}
+.cauldron .slots{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-bottom:12px}
+.cauldron .slot{width:60px;height:60px;border:2px dashed var(--border);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:28px;transition:.2s}
+.cauldron .slot.filled{background:var(--hover);border-color:var(--accent)}
+.cauldron .brew-btn{margin-top:12px;padding:10px 24px;font-size:15px}
+.cauldron .smoke{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.smoke-particle{position:absolute;width:8px;height:8px;background:var(--purple);border-radius:50%;animation:smokeUp 2s forwards;opacity:0}
+@keyframes smokeUp{0%{opacity:.8;transform:translateY(0) scale(1)}100%{opacity:0;transform:translateY(-60px) scale(3)}}
+
+/* Map */
+.map-container{position:relative;width:100%;min-height:400px;background:var(--card);border:1px solid var(--border);border-radius:16px;padding:20px;overflow:hidden}
+.map-node{position:absolute;width:64px;height:64px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;transition:.2s;font-size:11px;font-weight:700;text-align:center;border:3px solid;transform:translate(-50%,-50%)}
+.map-node:hover{transform:translate(-50%,-50%) scale(1.15);z-index:5}
+.map-node.current{animation:pulse 2s infinite}
+.map-node.locked{opacity:.4;cursor:not-allowed}
+.map-node.locked:hover{transform:translate(-50%,-50%)}
+.map-path{position:absolute;height:2px;transform-origin:left center;opacity:.3}
+@keyframes pulse{0%,100%{box-shadow:0 0 10px currentColor}50%{box-shadow:0 0 25px currentColor,0 0 40px currentColor}}
+
+/* Equipment */
+.equip-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.equip-slot{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:12px;text-align:center;cursor:pointer;transition:.15s;min-height:70px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.equip-slot:hover{border-color:var(--accent)}
+.equip-slot .slot-name{font-size:11px;color:var(--dim);margin-bottom:4px}
+.equip-slot .slot-item{font-size:14px;font-weight:700;color:var(--gold)}
+.equip-slot .slot-empty{font-size:22px;opacity:.3}
+
+/* Achievements */
+.ach-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
+.ach-card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:14px;display:flex;align-items:center;gap:10px;transition:.15s}
+.ach-card.unlocked{border-color:var(--gold);background:linear-gradient(135deg,#1a1a0a,var(--card))}
+.ach-card.locked{opacity:.4}
+.ach-card .ach-icon{font-size:28px;flex-shrink:0}
+.ach-card .ach-text{flex:1}
+.ach-card .ach-name{font-size:14px;font-weight:700}
+.ach-card .ach-desc{font-size:11px;color:var(--dim)}
+
+/* Bottom bar */
+#bottom-bar{background:var(--panel);border-top:1px solid var(--border);padding:8px 20px;display:flex;gap:20px;font-size:12px;color:var(--dim);flex-shrink:0;flex-wrap:wrap;align-items:center}
+#bottom-bar span{color:var(--text)}
+#bottom-bar .warn{color:var(--red)}
+
+/* Notifications */
+.toast{position:fixed;top:20px;left:50%;transform:translateX(-50%);background:var(--card);border:1px solid var(--gold);border-radius:12px;padding:12px 24px;z-index:100;animation:toastIn .3s,toastOut .3s 1.7s forwards;font-weight:700;box-shadow:0 8px 30px rgba(0,0,0,.5)}
+@keyframes toastIn{from{opacity:0;transform:translateX(-50%) translateY(-20px)}to{opacity:1;transform:translateX(-50%) translateY(0)}}
+@keyframes toastOut{from{opacity:1}to{opacity:0}}
+
+/* Realm path */
+.realm-path{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:16px 0;justify-content:center}
+.realm-dot{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;transition:.3s}
+.realm-dot.done{background:var(--green);color:#fff;box-shadow:0 0 10px rgba(46,213,115,.4)}
+.realm-dot.current{background:var(--gold);color:#000;box-shadow:0 0 15px rgba(240,185,11,.5);animation:pulse 2s infinite}
+.realm-dot.next{background:var(--border);color:var(--dim)}
+.realm-line{width:16px;height:2px;background:var(--border)}
+
+/* Scrollbar */
+::-webkit-scrollbar{width:5px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+
+/* Log */
+.log-line{padding:4px 0;font-size:12px;border-bottom:1px solid rgba(255,255,255,.03)}
+.log-line.good{color:var(--green)}.log-line.bad{color:var(--red)}.log-line.info{color:var(--cyan)}.log-line.special{color:var(--gold)}
+
+.badge{display:inline-block;padding:2px 8px;border-radius:4px;font-size:11px;font-weight:700}
+.badge-gold{background:#3d2a00;color:var(--gold)}.badge-green{background:#003d1a;color:var(--green)}
+.badge-blue{background:#002a4d;color:var(--accent)}.badge-red{background:#4d001a;color:var(--red)}
+.badge-purple{background:#1a004d;color:var(--purple)}.badge-pink{background:#4d0030;color:var(--pink)}
+
+/* Loading spinner */
+.ai-loading{text-align:center;padding:60px 20px}
+.ai-loading .spinner{width:48px;height:48px;border:3px solid var(--border);border-top:3px solid var(--accent);border-radius:50%;animation:spin .8s linear infinite;margin:0 auto 16px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.ai-loading .loading-text{color:var(--accent);font-size:15px;margin-bottom:4px}
+.ai-loading .loading-sub{color:var(--dim);font-size:12px}
+
+/* Settings modal */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:200;display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity .25s}
+.modal-overlay.show{opacity:1;pointer-events:auto}
+.modal-box{background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:24px;width:90%;max-width:420px;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.modal-box h3{font-size:18px;color:var(--gold);margin-bottom:16px}
+.modal-box label{display:block;font-size:13px;color:var(--dim);margin-bottom:6px}
+.modal-box input{width:100%;padding:10px 14px;background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--text);font-size:14px;font-family:inherit;outline:none;margin-bottom:12px}
+.modal-box input:focus{border-color:var(--accent)}
+.modal-box .modal-hint{font-size:11px;color:var(--dim);margin-bottom:16px;line-height:1.6}
+.modal-box .modal-hint a{color:var(--accent)}
+.modal-actions{display:flex;gap:8px;justify-content:flex-end}
+.modal-actions button{padding:8px 20px;border-radius:8px;border:none;cursor:pointer;font-family:inherit;font-size:13px;transition:.15s}
+.api-status{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px}
+.api-status.on{background:var(--green);box-shadow:0 0 6px var(--green)}
+.api-status.off{background:var(--dim)}
+</style>
+</head>
+<body>
+<div id="bg-scene"><canvas id="bgCanvas"></canvas></div>
+<div id="app">
+<div id="sidebar"><div class="logo"><h2>🏔️ 洪荒纪元</h2><span>v3.0</span></div><nav id="nav"></nav><div class="save-row"><button class="btn-sm" onclick="saveGame()">💾</button><button class="btn-sm" onclick="loadGame()">📂</button><button class="btn-sm btn-red" onclick="resetGame()">🔄</button><button class="btn-sm btn-purple" onclick="openSettings()">⚙️</button></div></div>
+<div id="main"><div id="game-area"></div><div id="bottom-bar"></div></div>
+</div>
+<div id="settingsModal" class="modal-overlay" onclick="if(event.target===this)closeSettings()">
+  <div class="modal-box">
+    <h3>⚙️ 设置</h3>
+    <label>DeepSeek API Key</label>
+    <input id="dsKeyInput" type="password" placeholder="sk-xxxxxxxxxxxxxxxx" autocomplete="off">
+    <label style="margin-top:8px">模型名称</label>
+    <input id="dsModelInput" type="text" placeholder="deepseek-chat">
+    <div class="modal-hint">默认 deepseek-chat，也可用 deepseek-reasoner。<br>获取 Key：<a href="https://platform.deepseek.com/api_keys" target="_blank">platform.deepseek.com</a></div>
+    <div class="modal-actions">
+      <button class="btn-sm" onclick="closeSettings()">取消</button>
+      <button class="btn-accent" onclick="saveSettings()">💾 保存</button>
+    </div>
+  </div>
+</div>
+<div id="toast-container"></div>
+
+<script>
+// ===== GAME STATE =====
+const SAVE_KEY='honghuang_v3';
+let G={
+  name:'',realmIdx:0,level:0,exp:0,expToNext:100,
+  attrs:{linggen:5,lingshu:'金',wuxing:50,gengu:50,jiyuan:50,qiyun:50,meili:50},
+  physique:'凡体',birth:'散修遗孤',hp:50,maxHp:50,
+  stones:50,inventory:{},fragments:{},equipment:{weapon:null,armor:null,accessory:null},
+  herbs:{},npcs:[],flags:{},turn:0,log:[],achievements:{},
+  combatState:null
+};
+let DS_KEY=localStorage.getItem('ds_key')||'';
+let DS_MODEL=localStorage.getItem('ds_model')||'deepseek-chat';
+let _nextAIEvt=null;
+
+function startAIPreGen(){
+  if(!DS_KEY||_nextAIEvt)return;
+  genAIEvent().then(ev=>{if(ev){_nextAIEvt=ev;renderBottom();console.log('AI事件已预生成:',ev.title)}}).catch(()=>{});
+}
+
+const REALMS=['凡人','炼气','筑基','金丹','元婴','化神','渡劫','飞升'];
+const REALM_LV=[0,1,21,41,61,81,101,102];
+const REALM_COLORS=['#8899aa','#4da6ff','#22d3ee','#f0b90b','#a855f7','#ff4757','#ff6b9d','#ffffff'];
+const LINGSHU=['金','木','水','火','土','风','雷','冰','暗','光'];
+const EQUIP_SLOTS=['weapon','armor','accessory'];
+const SLOT_NAMES={weapon:'🗡️ 武器',armor:'🛡️ 防具',accessory:'💍 饰品'};
+
+// ===== UTILS =====
+function r(min,max){return Math.floor(Math.random()*(max-min+1))+min}
+function rf(min,max){return Math.random()*(max-min)+min}
+function pick(a){return a[Math.floor(Math.random()*a.length)]}
+function wPick(items,key){let t=items.reduce((s,i)=>s+(i[key]||0),0);let r=Math.random()*t;for(let i of items){r-=i[key]||0;if(r<=0)return i}return items[items.length-1]}
+function clamp(v,lo,hi){return Math.max(lo,Math.min(hi,v))}
+const h=tag=>document.getElementById(tag);
+const S=pick;
+
+// ===== BACKGROUND SCENE =====
+const bgCanvas=h('bgCanvas'),bgCtx=bgCanvas.getContext('2d');
+let bgParticles=[],bgStars=[];
+function initBg(){bgCanvas.width=window.innerWidth;bgCanvas.height=window.innerHeight;bgStars=[];for(let i=0;i<100;i++)bgStars.push({x:Math.random()*bgCanvas.width,y:Math.random()*bgCanvas.height,r:Math.random()*1.5+0.5,b:Math.random()*.5+.5});bgParticles=[]}
+function drawBg(){
+  bgCtx.clearRect(0,0,bgCanvas.width,bgCanvas.height);
+  let realm=G.realmIdx;
+  // Sky gradient
+  let topClr,btmClr;
+  if(realm<=1){topClr='#0a1628';btmClr='#162a40'}
+  else if(realm<=2){topClr='#0f1a30';btmClr='#1a3050'}
+  else if(realm<=3){topClr='#1a1030';btmClr='#302050'}
+  else if(realm<=4){topClr='#100520';btmClr='#201040'}
+  else{topClr='#050510';btmClr='#101530'}
+  let grad=bgCtx.createLinearGradient(0,0,0,bgCanvas.height);
+  grad.addColorStop(0,topClr);grad.addColorStop(1,btmClr);
+  bgCtx.fillStyle=grad;bgCtx.fillRect(0,0,bgCanvas.width,bgCanvas.height);
+  // Stars
+  bgStars.forEach(s=>{s.b=s.b+(Math.random()-.5)*.02;s.y+=.1;if(s.y>bgCanvas.height)s.y=0;bgCtx.fillStyle=`rgba(255,255,255,${s.b})`;bgCtx.beginPath();bgCtx.arc(s.x,s.y,s.r,0,Math.PI*2);bgCtx.fill()});
+  // Mountains
+  bgCtx.fillStyle='rgba(15,25,45,.6)';
+  bgCtx.beginPath();bgCtx.moveTo(0,bgCanvas.height);
+  for(let x=0;x<=bgCanvas.width;x+=60)bgCtx.lineTo(x,bgCanvas.height-r(80,200)*(realm>=4?1.5:1));
+  bgCtx.lineTo(bgCanvas.width,bgCanvas.height);bgCtx.fill();
+  // Floating energy particles
+  if(Math.random()<.3&&bgParticles.length<30)bgParticles.push({x:Math.random()*bgCanvas.width,y:bgCanvas.height,l:r(30,80),a:.3,c:REALM_COLORS[realm]||'#4da6ff'});
+  bgParticles=bgParticles.filter(p=>{p.y-=rf(.3,1);p.a-=.002;bgCtx.fillStyle=p.c.replace(')',`,${p.a})`).replace('rgb','rgba');bgCtx.beginPath();bgCtx.arc(p.x,p.y,2,0,Math.PI*2);bgCtx.fill();return p.a>0&&p.y>-20});
+  requestAnimationFrame(drawBg);
+}
+window.addEventListener('resize',initBg);
+
+// ===== UI =====
+let currentPanel='';
+function setPanel(name){currentPanel=name;render();document.querySelectorAll('.nav-btn').forEach(b=>b.classList.toggle('active',b.dataset.panel===name));if(name==='事件'&&G.name)startAIPreGen()}
+
+function render(){
+  renderNav();renderPanel();renderBottom();
+}
+function renderNav(){
+  let panels=['属性','事件','背包','道侣','修炼','炼丹','地图','成就'];
+  h('nav').innerHTML=panels.map(p=>`<button class="nav-btn${p===currentPanel?' active':''}" data-panel="${p}" onclick="setPanel('${p}')">${p}</button>`).join('');
+}
+function renderBottom(){
+  let rn=REALMS[G.realmIdx]||'凡人';
+  let eq=G.equipment.weapon||'无';
+  h('bottom-bar').innerHTML=`
+    <span>${G.name}</span> · <span style="color:${REALM_COLORS[G.realmIdx]}">${rn}</span> · Lv.<span>${G.level}</span> · ❤<span>${G.hp}/${G.maxHp}</span> · 💎<span>${G.stones}</span> · ⚔<span>${eq}</span> · 回合<span>${G.turn}</span>
+    ${DS_KEY?`<span style="margin-left:8px;font-size:11px;color:${_nextAIEvt?'var(--green)':'var(--dim)'}">${_nextAIEvt?'● AI就绪':'○ AI生成中'}</span>`:''}
+    ${G.hp<10?'<span class="warn"> ⚠虚弱</span>':''}
+  `;
+}
+
+function toast(msg,icon='✨'){let c=h('toast-container');c.innerHTML=`<div class="toast">${icon} ${msg}</div>`;setTimeout(()=>c.innerHTML='',2000)}
+
+function renderPanel(){
+  let a=h('game-area');
+  switch(currentPanel){
+    case'属性':a.innerHTML=renderStats();break;
+    case'事件':a.innerHTML=G.name?renderEvent():renderRebirth();break;
+    case'背包':a.innerHTML=renderInventory();break;
+    case'道侣':a.innerHTML=renderNPCs();break;
+    case'修炼':a.innerHTML=renderCultivate();break;
+    case'炼丹':a.innerHTML=renderAlchemy();break;
+    case'地图':a.innerHTML=renderMap();break;
+    case'成就':a.innerHTML=renderAchievements();break;
+    default:a.innerHTML=G.name?renderEvent():renderRebirth();
+  }
+  setTimeout(drawEventScene,50);
+}
+
+// ===== REBIRTH =====
+function renderRebirth(){
+  return `<div style="max-width:500px;margin:60px auto;text-align:center">
+    <div style="font-size:64px;margin-bottom:16px">🌌</div>
+    <h2 style="color:var(--gold);font-size:28px;margin-bottom:12px">轮回投胎</h2>
+    <p style="color:var(--dim);margin-bottom:8px;line-height:1.8">天道轮回，万物有灵。<br>你的修仙之路，从这一刻开始。</p>
+    <p style="color:var(--dim);font-size:13px;margin-bottom:24px">灵根、体质、家世——全随机生成<br>不满意可重投一次</p>
+    <button class="btn-gold" style="font-size:18px;padding:14px 48px;border-radius:12px;border:none;cursor:pointer" onclick="doRebirth()">🌟 投胎转世</button>
+  </div>`;
+}
+function doRebirth(){
+  G.name=S(['叶','林','萧','苏','云','慕容','上官','南宫','柳','白','陆','沈','韩'])+S(['天','辰','逸','尘','渊','霄','寒','玄','羽']);
+  G.attrs.linggen=r(1,10);G.attrs.lingshu=S(LINGSHU);if(Math.random()<.3)G.attrs.lingshu+='/'+S(LINGSHU.filter(s=>s!==G.attrs.lingshu.split('/')[0]));
+  G.attrs.wuxing=r(20,90);G.attrs.gengu=r(20,90);G.attrs.jiyuan=r(15,85);G.attrs.qiyun=r(15,85);G.attrs.meili=r(25,95);
+  let births=[{n:'散修遗孤',p:20,s:50},{n:'凡间农家',p:18,s:20,eff:g=>g.attrs.gengu+=5},{n:'凡间商贾',p:12,s:200,eff:g=>g.attrs.meili+=5},{n:'凡间乞丐',p:5,s:0,eff:g=>g.attrs.jiyuan+=10},{n:'凡间帝王',p:2,s:1000},{n:'修仙小族',p:15,s:100,eff:g=>{g.inventory['铁剑']=1;g.inventory['基础功法']=2}},{n:'修仙世家',p:10,s:500,eff:g=>{g.inventory['灵风剑']=1}},{n:'上古遗族',p:3,s:300,eff:g=>g.flags.ancient=1},{n:'神秘转世',p:3,s:100,eff:g=>g.flags.mustPhysique=1},{n:'魔道后裔',p:5,s:150},{n:'妖界混血',p:2,s:100}];
+  let br=wPick(births,'p');G.birth=br.n;if(br.eff)br.eff(G);G.stones=br.s||50;
+  let phys=[{n:'凡体',p:60},{n:'五行灵体',p:15,eff:g=>g.expToNext=Math.floor(g.expToNext*.8)},{n:'纯阳之体',p:5,eff:g=>g.expToNext=Math.floor(g.expToNext*.77)},{n:'九阴绝脉',p:4,eff:g=>g.expToNext=Math.floor(g.expToNext*.67)},{n:'混沌道体',p:1,eff:g=>{g.attrs.wuxing+=15;g.expToNext=Math.floor(g.expToNext*.67)}},{n:'天妖血脉',p:3,eff:g=>{g.attrs.gengu+=20;g.maxHp+=20;g.hp+=20}},{n:'先天道骨',p:2,eff:g=>{g.attrs.gengu+=25;g.flags.noPillBreak=1}},{n:'轮回圣体',p:.5,eff:g=>{g.attrs.linggen=10;g.attrs.wuxing+=15}},{n:'天命之人',p:.2,eff:g=>{g.attrs.qiyun=100;g.attrs.jiyuan+=25}}];
+  let ph=G.flags.mustPhysique?wPick(phys.filter(p=>p.n!=='凡体'),'p'):wPick(phys,'p');
+  G.physique=ph.n;if(ph.eff)ph.eff(G);
+  G.level=0;G.exp=0;G.expToNext=50;G.hp=G.maxHp;G.realmIdx=0;G.turn=0;G.log=[];G.npcs=[];G.inventory={};G.fragments={};G.equipment={weapon:null,armor:null,accessory:null};G.herbs={'灵草':3};G.achievements={};
+  addLog(`✨ 投胎转世！你名为【${G.name}】，出身${G.birth}，体质【${G.physique}】`,'special');
+  addLog(`灵根：${G.attrs.linggen}级${G.attrs.lingshu} · 悟性${G.attrs.wuxing} · 根骨${G.attrs.gengu} · 机缘${G.attrs.jiyuan} · 气运${G.attrs.qiyun}`,'info');
+  toast(`转世成功！${G.physique}`,'🌟');
+  window._cev=null;_nextAIEvt=null;
+  setPanel('事件');startAIPreGen();
+  saveGame();
+}
+
+// ===== STATS =====
+function renderStats(){
+  let rn=REALMS[G.realmIdx];
+  let realmsHtml=REALMS.map((r,i)=>`${i>0?'<div class="realm-line"></div>':''}<div class="realm-dot ${i<G.realmIdx?'done':i===G.realmIdx?'current':'next'}">${i<G.realmIdx?'✓':i===G.realmIdx?'●':r[0]}</div>`).join('');
+  let attrs=[{k:'linggen',l:'灵根品级',c:'gold'},{k:'lingshu',l:'灵根属性',c:'cyan'},{k:'wuxing',l:'悟性',c:'blue'},{k:'gengu',l:'根骨',c:'green'},{k:'jiyuan',l:'机缘',c:'purple'},{k:'qiyun',l:'气运',c:'gold'},{k:'meili',l:'魅力',c:'pink'}];
+  return `
+    <div class="panel-title">📋 角色属性 <span class="sub">${G.name} · ${rn} · Lv.${G.level}</span></div>
+    <div class="card-grid">
+      <div class="card"><div class="card-label">🏷️ 姓名</div><div class="card-value" style="color:var(--gold)">${G.name}</div><div class="card-icon">⚜️</div></div>
+      <div class="card"><div class="card-label">⚡ 境界</div><div class="card-value" style="color:${REALM_COLORS[G.realmIdx]}">${rn}</div><div class="card-icon">🌟</div></div>
+      <div class="card"><div class="card-label">📊 经验</div><div class="card-value">${G.exp}/${G.expToNext}</div><div class="bar-wrap"><div class="bar bar-gold" style="width:${Math.min(100,(G.exp/G.expToNext)*100)}%"></div></div></div>
+      <div class="card"><div class="card-label">❤️ 体力</div><div class="card-value" style="color:${G.hp<10?'var(--red)':G.hp<25?'var(--gold)':'var(--green)'}">${G.hp}/${G.maxHp}</div><div class="bar-wrap"><div class="bar ${G.hp<10?'bar-red':G.hp<25?'bar-gold':'bar-green'}" style="width:${(G.hp/G.maxHp)*100}%"></div></div></div>
+      <div class="card"><div class="card-label">💎 灵石</div><div class="card-value" style="color:var(--gold)">${G.stones}</div><div class="card-icon">💰</div></div>
+      <div class="card"><div class="card-label">🧬 体质</div><div class="card-value" style="color:var(--purple)">${G.physique}</div><div class="card-icon">🧬</div></div>
+      <div class="card"><div class="card-label">🏠 家世</div><div class="card-value">${G.birth}</div><div class="card-icon">🏘️</div></div>
+    </div>
+    <div class="panel-title" style="margin-top:20px">⚔️ 装备</div>
+    <div class="equip-grid">
+      ${EQUIP_SLOTS.map(s=>`<div class="equip-slot" onclick="equipAction('${s}')"><div class="slot-name">${SLOT_NAMES[s]}</div><div class="slot-item">${G.equipment[s]||'—'}</div></div>`).join('')}
+    </div>
+    <div class="panel-title" style="margin-top:20px">📊 天资</div>
+    <div class="card-grid">
+      ${attrs.map(a=>{let v=G.attrs[a.k];let color=v>=80?'var(--gold)':v>=50?'var(--green)':'var(--dim)';return`<div class="card"><div class="card-label">${a.l}</div><div class="card-value" style="color:${color}">${a.k==='lingshu'?v:v}</div><div class="bar-wrap"><div class="bar bar-${a.c}" style="width:${a.k==='lingshu'?((LINGSHU.indexOf(v.split('/')[0])+1)*10):v}%"></div></div></div>`}).join('')}
+    </div>
+    <div class="realm-path">${realmsHtml}</div>
+  `;
+}
+function equipAction(slot){
+  let weps=Object.entries(G.inventory).filter(([n])=>n.includes('剑')||n.includes('刀')||n.includes('甲')||n.includes('袍')||n.includes('符')||n.includes('佩')||n.includes('环'));
+  if(weps.length===0){toast('背包中没有可装备的物品','📦');return}
+  let item=weps[0][0];
+  if(G.equipment[slot]){G.inventory[G.equipment[slot]]=(G.inventory[G.equipment[slot]]||0)+1}
+  G.equipment[slot]=item;G.inventory[item]--;
+  if(G.inventory[item]<=0)delete G.inventory[item];
+  toast(`装备了 ${item}`,'⚔️');
+  G.attrs.gengu+=(slot==='armor'?5:0);G.maxHp+=(slot==='armor'?10:0);G.hp=Math.min(G.maxHp,G.hp+10);
+  saveGame();render();
+}
+
+// ===== EVENTS =====
+function renderEvent(){
+  if(!window._cev){
+    window._cev=_nextAIEvt||genHardcodedEvent();
+    if(_nextAIEvt){_nextAIEvt=null;startAIPreGen()}
+  }
+  let raw=window._cev;
+  let options=(raw.options||raw.o||[]).map(o=>(
+    {
+      label:o.label||o.l||'无名选项',
+      r:typeof o.r==='number'?o.r:(typeof o.rate==='number'?o.rate:50),
+      risk:o.risk||o.rk||'',
+      tag:o.tag||'',
+      rw:o.rw||'',
+      pn:o.pn||'',
+      sm:o.sm||'',
+      fm:o.fm||''
+    }
+  ));
+  let ev={
+    title:raw.title||raw.t||'未知事件',
+    desc:raw.desc||raw.d||'天地寂静，似乎什么都没有发生。',
+    options:options.length?options:[{label:'继续前进',r:100,risk:'',tag:'',rw:'exp+3',pn:'',sm:'你继续前进。',fm:'你继续前进。'}]
+  };
+  window._cev=ev;
+  return `
+    <div class="panel-title">⚡ 第 ${G.turn} 回合</div>
+    ${G.log.slice(-3).map(l=>`<div class="log-line ${l.type}">${l.text}</div>`).join('')}
+    <div class="event-box">
+      <div class="event-scene" id="eventScene"></div>
+      <div class="event-title">${ev.title}</div>
+      <div class="event-desc">${ev.desc}</div>
+      <div class="event-options">
+        ${ev.options.map((o,i)=>`
+          <button class="option-btn" onclick="handleOpt(${i})">
+            ${o.label}
+            ${o.r?`<span class="tag tag-rate">${o.r}%</span>`:''}
+            ${o.risk?`<span class="tag tag-risk">⚠${o.risk}</span>`:''}
+            ${o.tag?`<span class="tag tag-info">${o.tag}</span>`:''}
+          </button>
+        `).join('')}
+      </div>
+      <div class="free-row">
+        <input id="freeInp" placeholder="✏️ 或自由行动... 如：去酒馆打听消息" onkeydown="if(event.key==='Enter')freeAct()">
+        <button class="btn-accent" onclick="freeAct()">行动 ▶</button>
+      </div>
+    </div>
+  `;
+}
+function drawEventScene(){
+  let s=h('eventScene');if(!s)return;
+  let colors=[[[10,20,40],[15,30,60],'🌲'],[[20,35,50],[25,40,70],'🏔️'],[[25,35,55],[30,45,75],'🌊'],[[30,25,50],[40,30,60],'☁️'],[[20,10,40],[30,15,50],'✨'],[[10,5,30],[15,8,40],'🌌'],[[30,15,40],[40,20,50],'⚡'],[[50,40,60],[60,50,80],'🏯']];
+  let c=colors[Math.min(colors.length-1,G.realmIdx)];
+  s.style.background=`linear-gradient(180deg,rgb(${c[0].join(',')}),rgb(${c[1].join(',')}))`;
+  s.innerHTML=`<div style="display:flex;align-items:center;justify-content:center;height:100%;font-size:48px">${c[2]}</div>`;
+}
+async function genAIEvent(){
+  try{
+    let state=buildAIStatePrompt();
+    let sysPrompt=`你是一个修仙模拟器游戏的事件生成引擎。根据玩家当前状态生成一个合理有趣充满随机性的修仙事件。
+
+## 世界观
+上古洪荒大劫，天地破碎化为三千世界碎片。修仙者穿梭界域，争夺机缘宝物气运，以求超脱轮回、证道飞升。
+
+## 境界体系
+凡人(0级)→炼气(1-20)→筑基(21-40)→金丹(41-60)→元婴(61-80)→化神(81-100)→渡劫(101)→飞升(102)
+
+## 七界域
+凡人界(初始) | 灵域(筑基解锁) | 魔渊(金丹解锁) | 妖界(金丹解锁) | 古战场(元婴解锁) | 天墟(化神解锁) | 仙界(飞升)
+
+## 事件类型权重
+战斗30% | 探索25% | 社交20% | 机缘15% | 日常10%
+
+## 核心规则
+1. 事件必须符合玩家当前境界和界域，低境界遇不到仙级事件
+2. 成功率基于对应属性：悟性→领悟类、根骨→战斗类、机缘→探索类、魅力→社交类、气运→全部
+3. 奖励与风险成正比，高风险高回报，失败有代价
+4. 保持轻松休闲风格，营造仙侠氛围，不过度沉重
+5. 每个事件生成3-4个选项，涵盖不同策略（莽/怂/巧）
+6. 选项标签简洁（8字以内），描述生动有画面感
+7. 根据玩家体质、家世、最近经历生成有连续感的剧情
+
+## 返回格式
+只返回纯JSON，不要markdown代码块：
+{"title":"事件标题","desc":"氛围描写+事件说明，2-3句","options":[{"label":"选项","rate":60,"reward":"exp+20,stones+30","penalty":"hp-5","successMsg":"成功描述","failMsg":"失败描述","risk":"风险标签","tag":"战斗/探索/社交/机缘/日常"}]}`;
+
+    let resp=await fetch('https://api.deepseek.com/v1/chat/completions',{
+      method:'POST',
+      headers:{'Content-Type':'application/json','Authorization':'Bearer '+DS_KEY},
+      body:JSON.stringify({
+        model:DS_MODEL,
+        messages:[
+          {role:'system',content:sysPrompt},
+          {role:'user',content:state}
+        ],
+        temperature:0.85,
+        max_tokens:1200,
+        response_format:{type:'json_object'}
+      })
+    });
+    if(!resp.ok){console.error('DeepSeek API error:',resp.status);return null}
+    let data=await resp.json();
+    let content=data.choices?.[0]?.message?.content;
+    if(!content)return null;
+    let ev=JSON.parse(content);
+    return normalizeEvent(ev);
+  }catch(e){console.error('AI gen error:',e);return null}
+}
+
+function buildAIStatePrompt(){
+  let rn=REALMS[G.realmIdx];let eq=G.equipment.weapon||'无';
+  let npcStr=G.npcs.length?G.npcs.map(n=>`${n.name}(${n.realm},好感${n.favor})`).join('、'):'无';
+  let invStr=Object.entries(G.inventory).filter(([,v])=>v>0).map(([k,v])=>`${k}×${v}`).join(',')||'空';
+  let logStr=G.log.slice(-5).map(l=>l.text).join('；')||'无';
+  return `## 当前状态
+姓名：${G.name} | 境界：${rn}(Lv.${G.level}) | 第${G.turn}回合
+灵根：${G.attrs.linggen}级${G.attrs.lingshu} | 悟性${G.attrs.wuxing} 根骨${G.attrs.gengu} 机缘${G.attrs.jiyuan} 气运${G.attrs.qiyun} 魅力${G.attrs.meili}
+体质：${G.physique} | 家世：${G.birth} | 体力：${G.hp}/${G.maxHp} | 灵石：${G.stones}
+装备：${eq} | 背包：${invStr}
+结识人物：${npcStr}
+最近经历：${logStr}
+
+请生成下一个事件。`;
+}
+
+function normalizeEvent(raw){
+  let ev={title:raw.title||'未知事件',desc:raw.desc||'一切如常。',options:[]};
+  let opts=raw.options||raw.o||[];
+  if(!Array.isArray(opts)||opts.length===0){
+    ev.options=[{label:'继续前进',rate:90,reward:'exp+5',penalty:'',successMsg:'安然前行',failMsg:'什么都没发生',risk:'',tag:''}];
+    return ev;
+  }
+  opts.forEach(o=>{
+    ev.options.push({
+      label:o.label||o.l||'选择',
+      rate:Math.max(5,Math.min(99,parseInt(o.rate)||parseInt(o.r)||50)),
+      rw:o.rw||o.reward||'',
+      pn:o.pn||o.penalty||'',
+      sm:o.sm||o.successMsg||'行动成功了！',
+      fm:o.fm||o.failMsg||'行动失败了...',
+      risk:o.risk||o.rk||'',
+      tag:o.tag||''
+    });
+  });
+  return ev;
+}
+
+function genHardcodedEvent(){
+  let evtPool=[];
+  let W=G.attrs.wuxing,Ge=G.attrs.gengu,J=G.attrs.jiyuan,M=G.attrs.meili,Q=G.attrs.qiyun;
+  if(G.realmIdx<=1){evtPool=[
+    {t:'灵气入体',d:'你感受到天地间微弱的灵气波动，尝试引导灵气进入经脉。',o:[{l:'🧘 静心引导',r:50+W/4,rw:'exp+15',sm:'灵气引入经脉！',fm:'心神不宁，灵气散去。'},{l:'💪 强行吸收',r:30+Ge/5,rw:'exp+25',pn:'hp-5',sm:'强行吸收大量灵气！',fm:'经脉震荡受了内伤。',rk:'体力-5'},{l:'👀 先观察环境',r:80,rw:'exp+5,stones+10',sm:'发现了散落的灵石。',fm:'什么都没发现。'}]},
+    {t:'山路遇袭',d:'两个蒙面修士跳出来挡路，眼神不善。',o:[{l:'⚔️ 正面迎战',r:30+Ge/4,rw:'exp+20,stones+30',pn:'hp-10',sm:'击退了劫匪！',fm:'不敌对方。',tag:'战斗',rk:'体力-10'},{l:'🗣️ 尝试交涉',r:40+M/4,rw:'exp+10,stones+10',sm:'巧妙说服对方离开。',fm:'对方不为所动。'},{l:'🏃 跑',r:80,rw:'exp+5',pn:'hp-3',sm:'成功脱身。',fm:'还是挨了一下。'}]},
+    {t:'路边茶摊',d:'简陋的茶摊，几个修士正歇脚闲聊。',o:[{l:'☕ 上前搭话',r:50+M/5,rw:'exp+10,item:消息纸条',sm:'打听到灵药的消息。',fm:'对方态度冷淡。'},{l:'🍵 买碗茶',r:90,rw:'exp+5',sm:'喝完神清气爽。'},{l:'🚶 路过',r:100,rw:'exp+3'}]},
+    {t:'废弃洞府',d:'藤蔓遮掩的洞府入口，似乎是前人修炼之地。',o:[{l:'🔍 深入探索',r:30+J/4,rw:'exp+30,stones+60,item:玄铁碎片',pn:'hp-8',sm:'发现前人的遗物！',fm:'触发禁制，受了伤。',rk:'体力-8'},{l:'👣 门口探查',r:70,rw:'exp+10,stones+15',sm:'捡到一些灵石。'},{l:'📌 标记位置',r:100,rw:'exp+3'}]},
+    {t:'受伤修士',d:'路边倒着一位修士，腹部有刀伤，气息微弱。',o:[{l:'🩹 出手救治',r:55,rw:'exp+20,stones+30',sm:'修士醒了，感激不尽。',fm:'伤势太重，你束手无策。',tag:'善举'},{l:'💰 搜刮财物',r:80,rw:'stones+80',rk:'失德',tag:'恶行'},{l:'🙏 渡灵气',r:30,rw:'exp+40,item:神秘玉佩',pn:'hp-12',sm:'修士好转，赠你玉佩作为答谢。',fm:'灵气反噬。'}]},
+    {t:'采药偶得',d:'山间雾气缭绕，隐约闻到阵阵药香。',o:[{l:'🌿 循香寻药',r:60+J/5,rw:'exp+10,herb:灵草',sm:'摘到一株灵草！',fm:'药香消散了。'},{l:'🧗 攀爬山壁',r:40+Ge/5,rw:'exp+15,herb:灵芝',pn:'hp-5',sm:'崖壁上发现灵芝！',fm:'脚滑摔了一跤。',rk:'体力-5'},{l:'🔍 仔细搜寻',r:80,rw:'exp+8,herb:普通药草',sm:'找到几株药草。'}]},
+    {t:'市集淘宝',d:'凡间集市热闹非凡，也有修士摆摊售物。',o:[{l:'🛒 逛摊位',r:70,rw:'exp+10,stones+20',sm:'低价买到好物！'},{l:'💎 出售药草',r:85,rw:'stones+'+r(30,80),sm:'卖了好价钱！'},{l:'👀 观察摊位',r:90,rw:'exp+8',sm:'学到了一些识货技巧。'},{l:'🚶 匆匆路过',r:100,rw:'exp+2'}]},
+    {t:'河边悟道',d:'清澈的溪流缓缓流淌，让人心旷神怡。',o:[{l:'🧘 临水冥想',r:70,rw:'exp+20',sm:'水流声中顿悟天机！',fm:'心情浮躁无法入定。'},{l:'🎣 垂钓',r:80,rw:'exp+10,item:灵鱼',sm:'钓到一条灵鱼！'},{l:'🏊 下水游泳',r:60,rw:'exp+8',sm:'身心舒畅。'}]},
+    {t:'山间飘雪',d:'天空飘起鹅毛大雪，山野银装素裹。',o:[{l:'🌨️ 收集雪水',r:85,rw:'exp+8,herb:雪莲花',sm:'采到一朵雪莲花！'},{l:'🏠 搭建雪屋',r:70,rw:'exp+12',pn:'hp-3',sm:'雪屋中安心修炼。',fm:'被雪埋了。'},{l:'🧭 寻路下山',r:90,rw:'exp+5'}]},
+    {t:'老人指路',d:'仙风道骨的老者拦住你，笑道：「小友，老夫看你根骨不错。」',o:[{l:'🙏 虚心请教',r:65,rw:'exp+25,stones+40',sm:'老者传你一套吐纳之法！',fm:'老者摇头离去。',tag:'机缘'},{l:'🤝 帮忙采药',r:80,rw:'exp+15,herb:灵芝',sm:'老者赠你一株灵芝。'},{l:'🚶 婉拒离开',r:100,rw:'exp+3'}]},
+    {t:'妖兽幼崽',d:'灌木丛中发现一只受伤的妖兽幼崽，眼神可怜。',o:[{l:'🩹 救治幼崽',r:60,rw:'exp+18,item:妖核碎片',sm:'幼崽亲近地蹭了蹭你。',fm:'幼崽受惊逃走了。',tag:'善举'},{l:'⚔️ 直接猎杀',r:75,rw:'stones+35,item:兽皮',tag:'恶行'},{l:'🚶 不管它',r:100,rw:'exp+3'}]},
+    {t:'古井奇遇',d:'村口有口古井，井水幽深不见底，隐约有灵气溢出。',o:[{l:'🪣 打水探查',r:50+J/5,rw:'exp+20,stones+35',sm:'井底捞出灵石！',fm:'水桶掉落井底。'},{l:'🏊 跳下古井',r:30+Ge/5,rw:'exp+35,item:古井玉佩',pn:'hp-12',sm:'井底别有洞天！',fm:'呛了几口水。',tag:'冒险',rk:'体力-12'},{l:'📝 记录下来',r:90,rw:'exp+8'}]},
+    {t:'雾中迷路',d:'突如其来的浓雾将你笼罩，方向全失。',o:[{l:'🧘 就地打坐',r:80,rw:'exp+12',sm:'雾散后精力充沛。'},{l:'🔥 点火照明',r:60,rw:'exp+8,stones+15',sm:'火光引来了路人。'},{l:'🏃 盲目奔走',r:40,rw:'exp+5',pn:'hp-5',sm:'侥幸走出雾区。',fm:'撞上了树干。'}]},
+    {t:'比武招亲',d:'镇上在办比武招亲，擂台上拳风呼啸。',o:[{l:'🥊 上台挑战',r:35+Ge/5,rw:'exp+25,stones+50',pn:'hp-8',sm:'赢得了比武！',fm:'被一拳打飞。',tag:'决斗',rk:'体力-8'},{l:'👀 台下观战',r:90,rw:'exp+8',sm:'看得热血沸腾。'},{l:'💬 搭讪参赛者',r:60+M/5,rw:'exp+12',sm:'交了新朋友。'}]},
+    {t:'赏金任务',d:'任务板上贴满了委托，报酬都不错。',o:[{l:'🎯 接取讨伐',r:40+Ge/5,rw:'stones+80,exp+20',pn:'hp-10',sm:'顺利完成任务！',fm:'任务失败了。',tag:'委托',rk:'体力-10'},{l:'📜 接跑腿任务',r:85,rw:'stones+30,exp+8',sm:'轻松完成任务。'},{l:'🚶 不接任务',r:100,rw:'exp+2'}]},
+    {t:'破庙过夜',d:'山中破庙，蛛网密布，神像残破却隐约发光。',o:[{l:'🙏 参拜神像',r:55,rw:'exp+20,stones+25',sm:'神像隐约赐福！',fm:'神像毫无反应。'},{l:'🧹 打扫庙宇',r:80,rw:'exp+10,stones+15',sm:'找到前人遗落的灵石。'},{l:'😴 直接睡觉',r:95,rw:'exp+5'}]},
+    {t:'捡到玉简',d:'路边草丛中散落着一枚古朴的玉简。',o:[{l:'📖 注入灵力',r:45+W/5,rw:'exp+30,item:基础功法',sm:'玉简中记载了一篇修炼功法！',fm:'玉简破碎消散。',tag:'机缘'},{l:'💎 卖掉玉简',r:90,rw:'stones+60',sm:'卖了不错的价格。'},{l:'🎒 收起来',r:100,rw:'exp+3'}]},
+    {t:'悬崖奇遇',d:'悬崖边缘看到一株奇异果实散发微光。',o:[{l:'🧗 攀崖采摘',r:35+Ge/5,rw:'exp+20,herb:朱果',pn:'hp-7',sm:'成功摘到朱果！',fm:'脚下一滑。',rk:'体力-7'},{l:'🪢 编藤索',r:65,rw:'exp+12,herb:灵草',sm:'安全摘取。',fm:'藤索断裂。'},{l:'📝 记下位置',r:95,rw:'exp+5'}]},
+    {t:'乞丐赠言',d:'一个邋遢老乞丐冲你咧嘴笑：「小娃娃，送你一句话。」',o:[{l:'🎁 给些银两',r:85,rw:'exp+15,stones-10',sm:'乞丐满意离去，留下一个锦囊。',tag:'善举'},{l:'👂 洗耳恭听',r:60,rw:'exp+18',sm:'乞丐的话暗含天机！',fm:'乞丐哈哈大笑，什么都没说。'},{l:'🚶 不予理睬',r:100,rw:'exp+2'}]},
+    {t:'流星许愿',d:'夜空中一道流星划过，拖着长长的光尾。',o:[{l:'🌟 虔诚许愿',r:55+Q/5,rw:'exp+18,stones+25',sm:'似乎感应到了天道！',fm:'流星转瞬即逝。'},{l:'📝 记录星象',r:75,rw:'exp+12',sm:'记下了星象变化。'},{l:'🌌 欣赏夜景',r:100,rw:'exp+5'}]},
+    {t:'村中义诊',d:'村落中有人在免费为人看病，排了长队。',o:[{l:'👨‍⚕️ 帮忙诊病',r:60,rw:'exp+15,stones+20',sm:'村民连声道谢！',fm:'医术不精惹了麻烦。',tag:'善举'},{l:'🌿 帮忙采药',r:80,rw:'exp+10,herb:普通药草',sm:'帮了大忙。'},{l:'🚶 继续赶路',r:100,rw:'exp+3'}]},
+    {t:'卖艺挣钱',d:'街头有人在表演吐火吞剑，围观者众多。',o:[{l:'🎭 也来表演',r:55,rw:'stones+50,exp+10',sm:'表演大获成功！',fm:'表演失败被嘲笑。'},{l:'💰 给赏钱',r:90,rw:'exp+5,stones-10',sm:'艺人道了声谢。'},{l:'👀 凑热闹',r:100,rw:'exp+3'}]},
+    {t:'老树灵根',d:'村中千年老树突然绽放灵光，据说有灵根藏于树下。',o:[{l:'⛏️ 挖掘探寻',r:35+J/5,rw:'exp+25,item:木灵根',pn:'hp-6',sm:'挖出了木灵根！',fm:'什么都没有。',tag:'机缘',rk:'体力-6'},{l:'🧘 树下修炼',r:70,rw:'exp+15',sm:'老树灵气滋养了经脉。'},{l:'👴 问村里老人',r:85,rw:'exp+8,stones+10',sm:'听到了有趣的故事。'}]},
+  ]}else if(G.realmIdx<=3){evtPool=[
+    {t:'妖兽出没',d:'树林中传来妖兽低吼，地面微微震动。',o:[{l:'⚔️ 正面猎杀',r:30+Ge/4,rw:'exp+40,stones+80,item:妖兽内丹',pn:'hp-15',sm:'成功猎杀妖兽！',fm:'妖兽太强。',tag:'战斗',rk:'体力-15'},{l:'🪤 陷阱捕捉',r:50+W/5,rw:'exp+30,stones+60,item:妖兽材料',sm:'巧妙捕获！',fm:'陷阱被识破。'},{l:'🏃 绕道',r:90,rw:'exp+5'}]},
+    {t:'拍卖会',d:'城镇举办修仙拍卖会，各色宝物琳琅满目。',o:[{l:'🙋 竞拍',r:80,rw:'exp+15,item:稀有丹药',pn:'stones-80',sm:'拍到稀有丹药！',fm:'被抬价了。',rk:'灵石-80'},{l:'👀 旁观',r:90,rw:'exp+10'},{l:'💼 出售物品',r:90,rw:'stones+'+r(80,200),sm:'卖了好价钱！'}]},
+    {t:'秘境入口',d:'灵气波动后，前方出现闪耀光芒的秘境入口。',o:[{l:'🚪 进入秘境',r:20+J/5,rw:'exp+50,stones+150,item:灵品碎片',pn:'hp-20',sm:'秘境中收获颇丰！',fm:'机关重重，狼狈逃出。',tag:'危险',rk:'体力-20'},{l:'🔎 附近搜寻',r:70,rw:'exp+15,stones+40'},{l:'📌 记录位置',r:100,rw:'exp+5'}]},
+    {t:'宗门收徒',d:'中型宗门正在招收弟子，门前排起长队。',o:[{l:'📝 报名考核',r:40+W/4,rw:'exp+30,stones+50',pn:'hp-8',sm:'通过考核！',fm:'考核失败。',tag:'机遇'},{l:'👀 观察学习',r:90,rw:'exp+10'},{l:'🚶 离开',r:100,rw:'exp+3'}]},
+    {t:'天降异象',d:'天空出现七彩祥云，一道光柱从天而降！',o:[{l:'💫 冲向光柱',r:8+Q/5,rw:'exp+70,stones+200,item:地品碎片',pn:'hp-25',sm:'光柱中的传承之力涌入体内！',fm:'被光柱弹飞出去。',tag:'机缘',rk:'体力-25'},{l:'🔭 保持距离',r:70,rw:'exp+20,stones+40'},{l:'🏃 躲远点',r:100,rw:'exp+5'}]},
+    {t:'古墓探险',d:'山腹中发现一座古墓入口，石门半掩着。',o:[{l:'🚪 勇闯古墓',r:25+J/5,rw:'exp+45,stones+120,item:古墓玉牌',pn:'hp-18',sm:'墓中珍宝到手！',fm:'机关重重。',tag:'冒险',rk:'体力-18'},{l:'🔍 边缘探索',r:70,rw:'exp+20,stones+40',sm:'外围也有收获。'},{l:'📌 标记地图',r:100,rw:'exp+5'}]},
+    {t:'炼丹比试',d:'丹师协会举办比试大会，围观者众多。',o:[{l:'🧪 报名参赛',r:35+W/5,rw:'exp+35,item:筑基丹',sm:'比试中脱颖而出！',fm:'炸炉了。',tag:'比试'},{l:'👀 观摩学习',r:80,rw:'exp+15',sm:'学到了一些炼丹技巧。'},{l:'🤝 结交丹师',r:70+M/5,rw:'exp+10,item:丹方残卷',sm:'丹师慷慨分享了丹方。'}]},
+    {t:'仙鹤传书',d:'一只仙鹤衔着玉简飞来，上面写着密文。',o:[{l:'📬 破解密文',r:50+W/5,rw:'exp+30,stones+80',sm:'破解出一则秘境消息！',fm:'密文太复杂解不开。'},{l:'🦅 追踪仙鹤',r:40,rw:'exp+20,item:仙鹤羽毛',pn:'hp-5',sm:'追到了仙鹤的巢穴。',fm:'追丢了。'},{l:'🚶 不管它',r:100,rw:'exp+3'}]},
+    {t:'山贼劫道',d:'一群修士打扮的山贼拦住去路。',o:[{l:'⚔️ 正面迎战',r:35+Ge/4,rw:'exp+35,stones+100',pn:'hp-15',sm:'杀退了山贼！',fm:'双拳难敌四手。',tag:'战斗',rk:'体力-15'},{l:'💬 花钱消灾',r:85,rw:'exp+10',pn:'stones-50',sm:'山贼拿了钱让了路。',rk:'灵石-50'},{l:'🏃 施展身法',r:70,rw:'exp+8',pn:'hp-3',sm:'凭借身法逃脱。',fm:'被飞剑擦伤。'}]},
+    {t:'灵脉发现',d:'地下传来浓郁的灵气波动——下方可能有灵脉！',o:[{l:'⛏️ 挖掘灵脉',r:30+Ge/5,rw:'exp+40,stones+200,item:灵石矿',pn:'hp-12',sm:'挖到了灵脉！',fm:'岩石太硬挖不动。',rk:'体力-12'},{l:'🧘 灵脉修炼',r:75,rw:'exp+25',sm:'借灵脉之气修炼。'},{l:'📝 标记此地',r:95,rw:'exp+8'}]},
+    {t:'阵法考验',d:'山谷中布满了古老阵法，灵气翻涌。',o:[{l:'🧩 破解阵法',r:40+W/5,rw:'exp+45,stones+130',pn:'hp-12',sm:'阵法破解成功！',fm:'触发反击阵。',tag:'智慧',rk:'体力-12'},{l:'🛡️ 硬闯',r:25+Ge/5,rw:'exp+20,stones+50',pn:'hp-20',sm:'强行突破了！',fm:'受到重创。',tag:'莽撞',rk:'体力-20'},{l:'🔍 观察阵眼',r:75,rw:'exp+12'}]},
+    {t:'上古传送阵',d:'发现一座残破的传送阵，不知通向何方。',o:[{l:'🌀 激活传送',r:15+J/6,rw:'exp+60,stones+250,item:空间碎片',pn:'hp-20',sm:'传送到了一个神秘空间！',fm:'传送失败被震飞。',tag:'极度危险',rk:'体力-20'},{l:'🔧 修复阵法',r:45+W/5,rw:'exp+25',sm:'部分修复了阵法。'},{l:'📸 描摹阵纹',r:85,rw:'exp+10',sm:'记下了传送阵的构造。'}]},
+    {t:'仙市交易',d:'修仙界最大的交易市场，数百摊位热闹非凡。',o:[{l:'🛒 淘宝',r:70,rw:'exp+15,item:灵品碎片',sm:'淘到了好东西！'},{l:'💼 摆摊',r:85,rw:'stones+'+r(100,300),sm:'生意不错。'},{l:'👀 闲逛',r:95,rw:'exp+8'},{l:'🤝 以物易物',r:60,rw:'exp+12,item:稀有丹药',pn:'stones-30',sm:'换到了稀有丹药！'}]},
+    {t:'妖兽潮',d:'大量妖兽向城镇涌来，警报声此起彼伏。',o:[{l:'⚔️ 守卫城镇',r:25+Ge/4,rw:'exp+50,stones+150,item:妖兽材料',pn:'hp-20',sm:'英勇守卫！',fm:'寡不敌众。',tag:'战斗',rk:'体力-20'},{l:'🏃 帮助撤离',r:80,rw:'exp+15,stones+40',sm:'救出不少百姓。',tag:'善举'},{l:'📸 远处观察',r:95,rw:'exp+5'}]},
+    {t:'雷劫观摩',d:'远处一道人影正在渡劫，雷光闪烁。',o:[{l:'👁️ 近距离观摩',r:50,rw:'exp+30',pn:'hp-10',sm:'从雷劫中悟出了法则！',fm:'被雷劫余波击中。',rk:'体力-10'},{l:'🔭 远距离观看',r:85,rw:'exp+15',sm:'受益匪浅。'},{l:'🏃 远离是非',r:100,rw:'exp+3'}]},
+    {t:'异火出世',d:'火山口喷发出奇异火焰，颜色由青转紫。',o:[{l:'🔥 收服异火',r:12+Q/6,rw:'exp+80,stones+300,item:异火火种',pn:'hp-30',sm:'收服了一缕异火！',fm:'火焰反噬。',tag:'大机缘',rk:'体力-30'},{l:'🧪 收集火种',r:50,rw:'exp+25,item:火系材料',sm:'收集到一些火种残片。'},{l:'🔭 远远观察',r:95,rw:'exp+8'}]},
+    {t:'冰封洞窟',d:'极寒冰窟，洞壁布满千年寒冰，寒气刺骨。',o:[{l:'🧊 勇闯冰窟',r:30+Ge/5,rw:'exp+45,stones+180,item:万年寒冰',pn:'hp-15',sm:'取得了万年寒冰！',fm:'差点冻僵。',tag:'冒险',rk:'体力-15'},{l:'🔥 用火烧路',r:60,rw:'exp+20,stones+40'},{l:'📝 记录地形',r:90,rw:'exp+6'}]},
+    {t:'仙人遗迹',d:'石壁上刻满了古老的仙文，散发微弱灵光。',o:[{l:'📖 参悟仙文',r:30+W/5,rw:'exp+55,stones+100',pn:'hp-10',sm:'从仙文中悟出神通！',fm:'仙文难以理解。',tag:'悟道',rk:'体力-10'},{l:'📸 拓印文字',r:75,rw:'exp+15',sm:'成功拓印了部分仙文。'},{l:'🔍 搜寻遗物',r:65,rw:'exp+20,stones+50'}]},
+    {t:'妖王挑战',d:'妖界之王放出挑战帖，邀战天下英雄。',o:[{l:'⚔️ 应战妖王',r:15+Ge/5,rw:'exp+100,stones+500,item:妖王精血',pn:'hp-35',sm:'击败了妖王！',fm:'妖王实力太强。',tag:'BOSS战',rk:'体力-35'},{l:'👀 观战学习',r:85,rw:'exp+25',sm:'从战斗中领悟颇多。'},{l:'🏃 不接挑战',r:100,rw:'exp+5'}]},
+    {t:'仙乐袅袅',d:'远山传来悠扬仙乐，听者心旷神怡。',o:[{l:'🎵 循声寻找',r:55+J/5,rw:'exp+30,stones+80',sm:'找到了一位隐居的乐仙！',fm:'乐声消失了。'},{l:'🧘 静心聆听',r:75,rw:'exp+20',sm:'乐声中蕴含道韵。'},{l:'🎶 跟随哼唱',r:60,rw:'exp+12',sm:'心情舒畅。'}]},
+    {t:'沙漠寻宝',d:'传言沙漠深处有上古宝藏，无数修士前往寻找。',o:[{l:'🐪 深入沙漠',r:25+J/5,rw:'exp+50,stones+200,item:沙漠遗宝',pn:'hp-18',sm:'找到了宝藏！',fm:'在沙漠中迷路。',tag:'探索',rk:'体力-18'},{l:'🗺️ 跟商队走',r:70,rw:'exp+15,stones+50'},{l:'🏜️ 沙漠边缘',r:90,rw:'exp+8'}]},
+    {t:'瀑布修行',d:'百丈瀑布飞流直下，水声如雷。',o:[{l:'💪 瀑布下修炼',r:45+Ge/5,rw:'exp+35',pn:'hp-8',sm:'瀑布之力淬炼了体魄！',fm:'水流太猛受了内伤。',rk:'体力-8'},{l:'🧘 瀑边冥想',r:80,rw:'exp+18',sm:'水雾中入定悟道。'},{l:'🏊 潭中游泳',r:90,rw:'exp+6'}]},
+    {t:'密会使者',d:'神秘黑衣人递上一封信函——来自某个势力的邀请。',o:[{l:'✉️ 接受邀请',r:60,rw:'exp+40,stones+120',pn:'hp-10',sm:'通过了使者考验！',fm:'这是陷阱！',tag:'谜团',rk:'体力-10'},{l:'🤝 婉拒但结交',r:75+M/5,rw:'exp+15',sm:'使者对你印象深刻。'},{l:'🚶 无视离开',r:100,rw:'exp+3'}]},
+  ]}else{evtPool=[
+    {t:'古战场遗迹',d:'锈蚀的兵器和枯骨散落在地，空气中弥漫着肃杀之气。',o:[{l:'💀 搜寻遗物',r:20+J/6,rw:'exp+80,stones+400,item:天品碎片',pn:'hp-25',sm:'发现远古大能遗物！',fm:'惊动了战场游魂。',tag:'危险',rk:'体力-25'},{l:'🧠 感悟法则',r:40+W/5,rw:'exp+50',sm:'从战场余韵中领悟到战斗法则！'},{l:'🗑️ 收集残兵',r:70,rw:'exp+25,stones+150'}]},
+    {t:'虚空裂缝',d:'空间撕裂，虚空裂缝中隐约可见另一个界域。',o:[{l:'🌀 穿越裂缝',r:12+Q/6,rw:'exp+120,stones+600,item:仙品碎片',pn:'hp-40',sm:'裂缝另一端发现仙界遗物！',fm:'虚空之力撕扯，几乎丧命。',tag:'极度危险',rk:'体力-40'},{l:'🧘 裂缝旁修炼',r:60,rw:'exp+35',sm:'裂缝泄漏的仙灵之气加速了修炼。'},{l:'🔍 观察裂缝',r:80,rw:'exp+12'}]},
+    {t:'渡劫天雷',d:'乌云密布，雷声滚滚——渡劫的时刻到了！',o:[{l:'⚡ 迎天雷而上',r:20+Ge/4,rw:'exp+150,stones+800',pn:'hp-60',sm:'扛过了第一道天雷！',fm:'天雷威力太大。',tag:'渡劫',rk:'体力-60'},{l:'🛡️ 布置阵法',r:40+W/5,rw:'exp+80',sm:'阵法削弱了天雷。'},{l:'🏃 暂时躲避',r:80,rw:'exp+8'}]},
+    {t:'仙界裂缝',d:'天空裂开一道金光闪闪的缝隙，仙灵之气倾泻而下。',o:[{l:'✨ 吸收仙气',r:25+Q/6,rw:'exp+200,stones+500',pn:'hp-30',sm:'吸收了大量仙灵之气！',fm:'仙气太过霸道。',tag:'大机缘',rk:'体力-30'},{l:'🔭 观察裂缝',r:70,rw:'exp+40',sm:'记录了裂缝的变化规律。'},{l:'🛡️ 远避',r:95,rw:'exp+10'}]},
+    {t:'远古龙墓',d:'传说中的龙族墓地，龙骨如山，龙威犹存。',o:[{l:'🐉 探寻龙骨',r:18+J/6,rw:'exp+150,stones+800,item:龙骨碎片',pn:'hp-35',sm:'获得了龙骨碎片！',fm:'龙威过强无法靠近。',tag:'奇遇',rk:'体力-35'},{l:'🧘 龙墓修炼',r:50+Ge/5,rw:'exp+60',sm:'龙威淬体，根骨大增。'},{l:'🔍 外围搜索',r:75,rw:'exp+30,stones+100'}]},
+    {t:'天劫观摩',d:'化神大能正在渡天劫，天地色变。',o:[{l:'👁️ 近身观摩',r:35,rw:'exp+80',pn:'hp-20',sm:'从天劫中悟出了天道法则！',fm:'被雷劫余波击中。',rk:'体力-20'},{l:'🔭 远处观摩',r:80,rw:'exp+30',sm:'受益匪浅。'},{l:'📝 记录天劫',r:90,rw:'exp+15'}]},
+    {t:'星空悟道',d:'晴朗的夜空，满天星斗组成玄妙的图案。',o:[{l:'🌠 参悟星图',r:30+W/5,rw:'exp+100,stones+200',sm:'星图中蕴含天地至理！',fm:'天机难测。',tag:'悟道'},{l:'🔭 观星推演',r:65,rw:'exp+35',sm:'推演出了一些规律。'},{l:'✨ 欣赏星空',r:100,rw:'exp+8'}]},
+    {t:'万族大会',d:'各大种族齐聚，商讨天道大事。',o:[{l:'🎤 发表见解',r:40+W/6,rw:'exp+80,stones+300',sm:'见解引起轰动！',fm:'被当众嘲笑。',tag:'社交'},{l:'🤝 结交各族',r:65+M/5,rw:'exp+30,stones+100',sm:'结交了不少强者。'},{l:'👀 旁听',r:95,rw:'exp+12'}]},
+    {t:'时光秘境',d:'发现一处时间流速异常的秘境，里面一年外界一日。',o:[{l:'⌛ 进入修炼',r:35+Q/6,rw:'exp+250,stones+300',pn:'hp-25',sm:'在秘境中修炼了数月！',fm:'秘境波动被弹出。',tag:'机缘',rk:'体力-25'},{l:'🔍 门外探查',r:75,rw:'exp+25'},{l:'📝 标记秘境',r:100,rw:'exp+5'}]},
+    {t:'天魔来袭',d:'域外天魔撕裂空间杀来，天空被染成血色。',o:[{l:'⚔️ 迎战天魔',r:15+Ge/5,rw:'exp+180,stones+600,item:天魔核心',pn:'hp-50',sm:'斩杀了一尊天魔！',fm:'天魔太强。',tag:'BOSS战',rk:'体力-50'},{l:'🛡️ 协助布防',r:60,rw:'exp+50,stones+150',sm:'成功协助了防御。'},{l:'🏃 紧急撤离',r:85,rw:'exp+10',pn:'hp-5',sm:'安全撤离。',fm:'被魔气波及。'}]},
+    {t:'本源之泉',d:'传说中的本源之泉，泉水可洗涤灵根。',o:[{l:'💧 饮用泉水',r:30+Q/5,rw:'exp+100,stones+200,item:本源之水',pn:'hp-20',sm:'灵根得到净化提升！',fm:'泉水太过霸道。',tag:'机缘',rk:'体力-20'},{l:'🧪 收集泉水',r:65,rw:'exp+30,item:本源之水',sm:'获得了一瓶本源之水。'},{l:'🧘 泉边修炼',r:80,rw:'exp+25'}]},
+    {t:'轮回镜现',d:'天空中浮现一面巨大的轮回镜，映照着前世今生。',o:[{l:'🪞 照视轮回',r:20+Q/6,rw:'exp+200,stones+500',pn:'hp-35',sm:'窥见了前世记忆，修为暴涨！',fm:'轮回之力反噬。',tag:'大机缘',rk:'体力-35'},{l:'🧘 镜前悟道',r:55,rw:'exp+60',sm:'从轮回之力中悟出真谛。'},{l:'🔭 远远观望',r:90,rw:'exp+15'}]},
+    {t:'天道问答',d:'天道降下玄妙之音，向世间修士提问。',o:[{l:'📖 果断作答',r:30+W/6,rw:'exp+120,stones+400',sm:'答对天道之问！',fm:'答错了。',tag:'智慧'},{l:'🧘 静思后答',r:55,rw:'exp+60',sm:'深思熟虑后作答。'},{l:'🤫 沉默不语',r:100,rw:'exp+5'}]},
+    {t:'九幽黄泉',d:'九幽黄泉入口开启，阴气冲天。',o:[{l:'👻 勇闯黄泉',r:18+Ge/5,rw:'exp+150,stones+500,item:黄泉珠',pn:'hp-40',sm:'从黄泉中取得黄泉珠！',fm:'阴气侵蚀。',tag:'冒险',rk:'体力-40'},{l:'🔍 入口探查',r:65,rw:'exp+30,stones+100'},{l:'🛡️ 远离',r:95,rw:'exp+8'}]},
+    {t:'星辰坠落',d:'一颗陨星坠落在远处，地面剧烈震动。',o:[{l:'☄️ 冲向陨坑',r:25+J/6,rw:'exp+130,stones+400,item:陨星铁',pn:'hp-30',sm:'获得了陨星铁！',fm:'陨坑高温无法靠近。',tag:'机缘',rk:'体力-30'},{l:'🔭 远处观测',r:80,rw:'exp+20',sm:'记录了陨星的轨迹。'},{l:'⏳ 等冷却后',r:90,rw:'exp+15,stones+80'}]},
+    {t:'仙界使者',d:'一位仙界使者下凡，宣布要挑选凡间修士。',o:[{l:'🙋 毛遂自荐',r:25+Q/6,rw:'exp+180,stones+500,item:仙界令牌',sm:'使者看中了你！',fm:'被淘汰了。',tag:'大机缘'},{l:'🤝 结交使者',r:60+M/5,rw:'exp+40,stones+150',sm:'和使者建立了联系。'},{l:'👀 远远观望',r:100,rw:'exp+8'}]},
+    {t:'混沌之源',d:'混沌初开的景象浮现，原始之力翻涌。',o:[{l:'🌀 参悟混沌',r:15+W/6,rw:'exp+250,stones+300',pn:'hp-40',sm:'从混沌中悟出了无上大道！',fm:'混沌之力无法承受。',tag:'悟道',rk:'体力-40'},{l:'🧘 边缘修炼',r:55,rw:'exp+50',sm:'混沌之气滋养了神魂。'},{l:'🔭 观察',r:85,rw:'exp+15'}]},
+    {t:'太古神兽',d:'沉睡千年的太古神兽苏醒，天地震动。',o:[{l:'🤝 尝试沟通',r:20+M/6,rw:'exp+150,stones+400,item:神兽鳞片',sm:'神兽回应了你！',fm:'神兽不予理睬。',tag:'奇遇'},{l:'🧘 远观修炼',r:65,rw:'exp+40',sm:'神兽气息滋养了修行。'},{l:'🏃 退避三舍',r:90,rw:'exp+10'}]},
+    {t:'不朽秘境',d:'只有渡劫期以上才能进入的不朽秘境通道打开了。',o:[{l:'🚪 强行进入',r:12+Q/7,rw:'exp+300,stones+800,item:不朽印记',pn:'hp-55',sm:'进入了不朽秘境！',fm:'被秘境排斥。',tag:'终极冒险',rk:'体力-55'},{l:'🧘 借秘境气息',r:60,rw:'exp+50',sm:'秘境泄漏的气息已足够。'},{l:'📝 记录通道',r:85,rw:'exp+18'}]},
+    {t:'维度穿梭',d:'空间出现折叠现象，多个维度的片段交织在一起。',o:[{l:'🌌 穿越维度',r:15+Q/6,rw:'exp+200,stones+500,item:维度碎片',pn:'hp-45',sm:'穿越到了平行维度！',fm:'被空间乱流卷回。',tag:'奇遇',rk:'体力-45'},{l:'🔍 研究现象',r:60+W/5,rw:'exp+50',sm:'记录下了维度规律。'},{l:'🛡️ 远离',r:90,rw:'exp+10'}]},
+    {t:'大能遗迹',d:'飞升失败的大能留下的最后洞府，禁制重重。',o:[{l:'⚡ 破解禁制',r:18+W/6,rw:'exp+180,stones+600,item:大能遗物',pn:'hp-35',sm:'获得了大能遗物！',fm:'禁制太强。',tag:'探索',rk:'体力-35'},{l:'🔍 外围搜寻',r:70,rw:'exp+40,stones+150'},{l:'📝 记录坐标',r:95,rw:'exp+10'}]},
+    {t:'法则试炼',d:'天道降下法则试炼，只有领悟法则之人才能通过。',o:[{l:'🧩 接受试炼',r:20+W/6,rw:'exp+220,stones+400,npc:法则守护者',pn:'hp-35',sm:'通过了法则试炼！',fm:'试炼失败。',tag:'试炼',rk:'体力-35'},{l:'🧘 参悟法则',r:55,rw:'exp+60',sm:'对法则有了新的理解。'},{l:'🚶 放弃试炼',r:100,rw:'exp+5'}]},
+  ]}
+  return S(evtPool);
+}
+function handleOpt(i){
+  let ev=window._cev;if(!ev||!ev.options[i])return;
+  let o=ev.options[i];let roll=r(1,100);let succ=roll<=(o.r||50);
+  if(G.attrs.qiyun>=80&&!succ)succ=r(1,100)<=(o.r||50)+15;
+  if(succ){if(o.rw)addRw(o.rw);addLog(o.sm||'行动成功！','good')}
+  else{if(o.pn)addPn(o.pn);addLog(o.fm||'行动失败...','bad')}
+  checkAchs();G.turn++;advanceGame();
+}
+function freeAct(){
+  let inp=h('freeInp');if(!inp||!inp.value.trim())return;
+  let act=inp.value.trim();inp.value='';
+  addLog(`✏️ ${act}`,'info');
+  let roll=r(1,100);let base=(G.attrs.qiyun+G.attrs.jiyuan)/2;
+  if(roll<=base+15){G.exp+=r(15,35);addLog('自由行动收获颇丰！','good');if(r(1,100)<=G.attrs.jiyuan){G.stones+=r(20,50)}}
+  else if(roll<=base+45)G.exp+=r(5,15);
+  else addLog('自由行动似乎没什么效果...','bad');
+  G.turn++;advanceGame();
+}
+function addRw(rw){rw.split(',').forEach(p=>{p=p.trim();if(p.startsWith('exp+')){G.exp+=+p.slice(4)}else if(p.startsWith('hp+')){G.hp=Math.min(G.maxHp,G.hp+(+p.slice(3)))}else if(p.startsWith('stones+')){G.stones+=+p.slice(7)}else if(p.startsWith('item:')){addItem(p.slice(5).trim())}else if(p.startsWith('herb:')){let h=p.slice(5).trim();G.herbs[h]=(G.herbs[h]||0)+1;addLog(`获得草药：${h}`,'good')}});checkLevelUp()}
+function addPn(pn){pn.split(',').forEach(p=>{p=p.trim();if(p.startsWith('hp-')){G.hp=Math.max(0,G.hp-(+p.slice(3)))}else if(p.startsWith('stones-')){G.stones=Math.max(0,G.stones-(+p.slice(7)))}})}
+function advanceGame(){
+  checkLevelUp();checkBreakthrough();checkAchs();saveGame();
+  window._cev=null;
+  startAIPreGen();
+  render();
+}
+function checkLevelUp(){while(G.exp>=G.expToNext){G.exp-=G.expToNext;G.level++;G.maxHp+=2;G.hp=Math.min(G.maxHp,G.hp+5);G.expToNext=Math.floor(G.expToNext*1.15);addLog(`⬆️ 升级！Lv.${G.level}`,'good');if(G.level%10===0)toast(`升至 Lv.${G.level}！`,'⬆️')}for(let i=REALM_LV.length-1;i>=0;i--){if(G.level>=REALM_LV[i]){if(i>G.realmIdx){G.realmIdx=i;toast(`突破！${REALMS[i]}`,'🌟');addLog(`🌟 境界突破：${REALMS[i]}！`,'special');checkAchs()}break}}}
+function checkBreakthrough(){let t=REALM_LV[G.realmIdx+1];if(t&&G.level>=t&&G.realmIdx<REALMS.length-2){let rn=REALMS[G.realmIdx+1];if(G.flags.noPillBreak||G.inventory[rn+'丹']){G.realmIdx++;G.expToNext=Math.floor(G.expToNext*1.5);addLog(`🌟 突破！境界晋升：${rn}！`,'special');toast(`突破至${rn}！`,'🌟')}else addLog(`⚠️ 等级已够突破${rn}，但缺少${rn}丹`,'bad')}}
+function addItem(name){if(name.includes('碎片')){G.fragments[name]=(G.fragments[name]||0)+1;addLog(`🔮 ${name}（${G.fragments[name]}/5）`,'info');if(G.fragments[name]>=5)toast(`${name}已集齐5个！可合成`,'🔮')}else{G.inventory[name]=(G.inventory[name]||0)+1;addLog(`📦 获得：${name}`,'good')}}
+function addLog(text,type){G.log.push({text,type});if(G.log.length>200)G.log=G.log.slice(-200)}
+
+// ===== INVENTORY =====
+function renderInventory(){
+  let items=Object.entries(G.inventory).filter(([,n])=>n>0);
+  let frags=Object.entries(G.fragments).filter(([,n])=>n>0);
+  let herbs=Object.entries(G.herbs).filter(([,n])=>n>0);
+  return `
+    <div class="panel-title">🎒 背包 <span class="sub">灵石：${G.stones}</span></div>
+    ${items.length>0?`<div class="card-grid">${items.map(([n,c])=>`<div class="card"><div class="card-label">📦 物品</div><div class="card-value" style="font-size:16px">${n} ×${c}</div>${n.includes('丹')?`<button class="btn-green" style="margin-top:8px;padding:6px 12px;font-size:12px" onclick="useItem('${n}')">使用</button>`:''}</div>`).join('')}</div>`:''}
+    ${frags.length>0?`<div style="margin-top:16px;font-weight:700;color:var(--cyan)">🔮 法器碎片（5个合成）</div><div class="card-grid">${frags.map(([n,c])=>`<div class="card"><div class="card-label">碎片</div><div class="card-value" style="font-size:16px;color:${c>=5?'var(--green)':'var(--dim)'}">${n} ${c}/5</div>${c>=5?`<button class="btn-gold" style="margin-top:8px;padding:6px 12px;font-size:12px" onclick="craftFrag('${n}')">合成</button>`:''}</div>`).join('')}</div>`:''}
+    ${herbs.length>0?`<div style="margin-top:16px;font-weight:700;color:var(--green)">🌿 草药</div><div class="card-grid">${herbs.map(([n,c])=>`<div class="card"><div class="card-value" style="font-size:15px">🌿 ${n} ×${c}</div></div>`).join('')}</div>`:''}
+    ${items.length===0&&frags.length===0&&herbs.length===0?'<p style="color:var(--dim);text-align:center;padding:40px">背包空空如也<br>探索事件获取物品吧！</p>':''}
+  `;
+}
+function craftFrag(name){if((G.fragments[name]||0)<5){toast('碎片不足','❌');return}let bn=name.replace('法器碎片','').replace('碎片','').trim();G.fragments[name]-=5;G.inventory[bn]=(G.inventory[bn]||0)+1;addLog(`⚒️ 合成成功！获得【${bn}】`,'special');toast(`合成：${bn}`,'⚒️');saveGame();render()}
+function useItem(name){if(!G.inventory[name]||G.inventory[name]<=0)return;G.inventory[name]--;if(name.includes('回灵')){G.hp=Math.min(G.maxHp,G.hp+30);addLog('💊 体力+30','good')}else if(name.includes('筑基')||name.includes('结丹')||name.includes('元婴')||name.includes('化神')){let ri=name.includes('筑基')?1:name.includes('结丹')?2:name.includes('元婴')?3:4;if(G.realmIdx===ri-1&&G.level>=REALM_LV[ri]){G.realmIdx=ri;addLog(`🌟 突破！${REALMS[ri]}`,'special');toast(`突破至${REALMS[ri]}！`,'🌟')}else addLog('不满足突破条件','bad')}else{addLog(`使用了${name}`,'good')}saveGame();render()}
+
+// ===== NPCs =====
+function renderNPCs(){
+  return `
+    <div class="panel-title">💕 道侣 · 人物</div>
+    ${G.npcs.length===0?'<p style="color:var(--dim);text-align:center;padding:40px">尚未结识任何人<br>探索事件中可能遇到道友</p>':`
+    <div class="card-grid">${G.npcs.map(n=>`
+      <div class="card">
+        <div class="card-label">${n.realm}</div>
+        <div class="card-value" style="font-size:16px">${n.name}</div>
+        <div style="font-size:12px;color:var(--dim);margin:4px 0">${n.personality} · ${n.identity}</div>
+        <div class="bar-wrap" style="margin:8px 0"><div class="bar bar-pink" style="width:${n.favor}%"></div></div>
+        <div style="font-size:12px">好感度：<span style="color:${n.favor>=80?'var(--pink)':n.favor>=40?'var(--cyan)':'var(--dim)'}">${n.favor}</span></div>
+        <div style="margin-top:8px;display:flex;gap:6px">
+          <button class="btn-sm" onclick="giftNPC('${n.name}')">🎁 赠礼</button>
+          ${n.favor>=50?`<button class="btn-pink" style="font-size:11px" onclick="duoNPC('${n.name}')">💞 双修</button>`:''}
+        </div>
+      </div>`).join('')}</div>`}
+  `;
+}
+function giftNPC(name){let n=G.npcs.find(x=>x.name===name);if(!n)return;if(G.stones>=50){G.stones-=50;n.favor+=r(8,20);addLog(`🎁 赠礼给${n.name}，好感+${r(8,20)}`,'good')}else toast('灵石不足','❌');saveGame();render()}
+function duoNPC(name){let n=G.npcs.find(x=>x.name===name);if(!n||n.favor<50)return;G.exp+=r(25,50);n.favor+=r(3,10);addLog(`💞 与${n.name}双修，经验大增！`,'good');G.turn++;advanceGame()}
+function genNPC(ri){let nm=S(['柳','白','陆','沈','韩','秦','裴','楚','顾','谢'])+S(['若','清','瑶','霜','月','雪','灵','婉','如','云','岚','秋','修','远','逸','轩','宇','恒','彦']);if(Math.random()<.6)nm+=S(['儿','之','子','兮','然','音']);return{name:nm.slice(0,4),realm:REALMS[Math.max(0,Math.min(7,ri+r(-1,1)))]||'炼气',personality:S(['温和如玉','孤傲冷峻','豪爽大方','阴沉内敛','天真烂漫','狂放不羁','腹黑深沉']),identity:S(['散修','宗门弟子','家族传人','妖族','魔修','商人','炼丹师','炼器师']),favor:r(15,45)}}
+
+// ===== CULTIVATE =====
+function renderCultivate(){
+  let expBase=10+G.attrs.linggen*3;
+  return `
+    <div class="panel-title">🧘 修炼</div>
+    <div style="text-align:center;margin:20px 0;font-size:48px;animation:pulse 3s infinite">🧘</div>
+    <div class="event-box" style="text-align:center">
+      <div class="event-desc">选择修炼方式，当前每轮基础经验 +${expBase}</div>
+      <div class="event-options" style="max-width:400px;margin:0 auto">
+        <button class="option-btn" onclick="cultivate('normal')">🧘 冥想修炼 <span class="tag tag-rate">+${expBase} 经验</span></button>
+        <button class="option-btn" onclick="cultivate('hard')">💪 苦修 <span class="tag tag-rate">+${expBase*2} 经验</span><span class="tag tag-risk">体力-10</span></button>
+        <button class="option-btn" onclick="cultivate('pill')">💊 服药修炼 <span class="tag tag-rate">经验翻倍</span><span class="tag tag-info">需丹药</span></button>
+      </div>
+    </div>
+  `;
+}
+function cultivate(type){if(G.hp<=0){toast('体力不足','❌');return}if(type==='normal'){G.hp--;G.exp+=10+G.attrs.linggen*3;addLog('🧘 安心修炼','good')}else if(type==='hard'){G.hp-=10;G.exp+=(10+G.attrs.linggen*3)*2;addLog('💪 苦修收获颇丰','good')}else if(type==='pill'){let p=Object.keys(G.inventory).find(k=>k.includes('丹')&&G.inventory[k]>0);if(p){G.inventory[p]--;G.exp+=(10+G.attrs.linggen*3)*2;addLog(`💊 服用${p}，事半功倍！`,'good')}else{toast('没有丹药','❌');return}}G.turn++;advanceGame();render()}
+
+// ===== ALCHEMY =====
+let alchSlots=[null,null,null];
+function renderAlchemy(){
+  let herbs=Object.entries(G.herbs).filter(([,n])=>n>0);
+  return `
+    <div class="panel-title">🧪 炼丹 <span class="sub">放入3种草药炼制丹药</span></div>
+    <div class="alchemy-area">
+      <div class="herb-list">
+        <div style="font-weight:700;color:var(--green);margin-bottom:8px">🌿 草药库存</div>
+        ${herbs.length===0?'<p style="color:var(--dim)">暂无草药，探索事件获取</p>':herbs.map(([n,c])=>`<div class="herb-item${alchSlots.includes(n)?' selected':''}" onclick="toggleHerb('${n}')">${n}<span>×${c}</span></div>`).join('')}
+      </div>
+      <div class="cauldron" id="cauldron">
+        <div style="font-size:36px;margin-bottom:8px">🫕</div>
+        <div class="slots">${alchSlots.map((h,i)=>`<div class="slot${h?' filled':''}" onclick="removeHerb(${i})">${h?herbs.find(([n])=>n===h)?.[0]?.slice(0,2)||'🌿':'➕'}</div>`).join('')}</div>
+        <button class="btn-purple brew-btn" onclick="brewPill()">🔥 炼制丹药</button>
+        <div style="font-size:11px;color:var(--dim);margin-top:8px">配方随机，不同组合产出不同丹药<br><span style="color:var(--gold)">稀有草药炼出高级丹药概率更高</span></div>
+      </div>
+    </div>
+  `;
+}
+function toggleHerb(name){let i=alchSlots.indexOf(name);if(i>=0){alchSlots[i]=null}else{let e=alchSlots.findIndex(s=>s===null);if(e>=0)alchSlots[e]=name}render()}
+function removeHerb(i){alchSlots[i]=null;render()}
+function brewPill(){
+  let filled=alchSlots.filter(s=>s!==null);
+  if(filled.length<3){toast('需要放入3种草药','❌');return}
+  filled.forEach(h=>{if(G.herbs[h]){G.herbs[h]--;if(G.herbs[h]<=0)delete G.herbs[h]}});
+  let smoke=h('cauldron');if(smoke){for(let i=0;i<10;i++){let p=document.createElement('div');p.className='smoke-particle';p.style.left=r(20,80)+'%';p.style.animationDelay=r(0,500)+'ms';smoke.querySelector('.smoke')?.appendChild(p)||smoke.appendChild(p);setTimeout(()=>p.remove(),2000)}}
+  let roll=r(1,100);let pill,msg;
+  if(roll<=5){pill='化神丹';msg='天哪！炼出了化神丹！'}
+  else if(roll<=15){pill='元婴丹';msg='极品！元婴丹！'}
+  else if(roll<=35){pill='结丹丹';msg='上品结丹丹！'}
+  else if(roll<=60){pill='筑基丹';msg='炼出了筑基丹！'}
+  else if(roll<=85){pill='回灵丹';msg='回灵丹'}
+  else{pill='废丹';msg='炼废了...'}
+  if(pill!=='废丹'){G.inventory[pill]=(G.inventory[pill]||0)+1;toast(msg,'🧪');addLog(`🧪 炼丹成功！获得【${pill}】`,'special');checkAchs()}
+  else{toast('炼制失败，草药报废','❌');addLog('🧪 炼丹失败...','bad')}
+  alchSlots=[null,null,null];saveGame();render();
+}
+
+// ===== MAP =====
+function renderMap(){
+  let nodes=[];
+  let realmUnlock=G.realmIdx;
+  let cx=50,cy=80;let gap=80;
+  for(let i=0;i<=Math.min(realmUnlock+1,7);i++){
+    let x=cx;let y=cy-i*gap;
+    let locked=i>realmUnlock;
+    nodes.push({name:REALMS[i],x,y,idx:i,locked,color:REALM_COLORS[i]});
+    if(i>=2&&i<=4&&!locked){
+      let bx=i===2?x-120:i===3?x+120:x-140;
+      let by=y+40;
+      nodes.push({name:['灵域秘境','魔渊裂缝','妖界森林','古战场遗迹'][i-2]||'秘境',x:bx,y:by,idx:-i,locked:false,color:REALM_COLORS[i],small:true});
+    }
+  }
+  return `
+    <div class="panel-title">🗺️ 洪荒界域 <span class="sub">当前：${REALMS[G.realmIdx]} · 已解锁${realmUnlock+1}个界域</span></div>
+    <div class="map-container" style="min-height:${Math.max(400,(realmUnlock+1)*80+100)}px">
+      ${nodes.map((n,i)=>`${i>0&&n.idx>0?`<div class="map-path" style="left:${n.x}px;top:${n.y+32}px;width:${gap+10}px;transform:rotate(90deg);background:${n.color}"></div>`:''}
+      <div class="map-node${n.locked?' locked':''}${n.idx===G.realmIdx?' current':''}" style="left:${n.x}px;top:${n.y}px;border-color:${n.color};background:rgba(0,0,0,.8);color:${n.color};font-size:${n.small?'10px':'11px'};width:${n.small?'56px':'64px'};height:${n.small?'56px':'64px'}" ${!n.locked?`onclick="goRealm(${n.idx},'${n.name}')"`:''}>
+        ${n.locked?'🔒':n.idx===G.realmIdx?'⏺️ '+n.name:n.name}
+      </div>`).join('')}
+      <div style="position:absolute;right:16px;bottom:16px;font-size:11px;color:var(--dim)">点击界域前往探索</div>
+    </div>
+  `;
+}
+function goRealm(idx,name){
+  if(idx<0)return;
+  if(idx<=G.realmIdx){addLog(`🗺️ 回到${name}探索`,'info');G.turn++;advanceGame();return}
+  if(idx==G.realmIdx+1&&G.level>=REALM_LV[idx]){
+    G.realmIdx=idx;addLog(`🌟 踏入新界域：${name}！`,'special');toast(`进入${name}`,'🗺️');
+    G.herbs['灵草']=(G.herbs['灵草']||0)+r(1,3);G.herbs['灵芝']=(G.herbs['灵芝']||0)+r(0,2);
+    G.turn++;advanceGame();
+  }else{toast('条件不足，无法前往','🔒')}
+}
+
+// ===== ACHIEVEMENTS =====
+const ACH_DEFS=[
+  {id:'first_step',n:'初入仙途',d:'完成第一次投胎',icon:'🌟',check:g=>g.turn>=0},
+  {id:'lv10',n:'小有所成',d:'达到10级',icon:'📈',check:g=>g.level>=10},
+  {id:'lv50',n:'修为深厚',d:'达到50级',icon:'💪',check:g=>g.level>=50},
+  {id:'lv100',n:'半步飞升',d:'达到100级',icon:'⚡',check:g=>g.level>=100},
+  {id:'jindan',n:'金丹真人',d:'突破至金丹境界',icon:'🟡',check:g=>g.realmIdx>=3},
+  {id:'yuanying',n:'元婴老祖',d:'突破至元婴境界',icon:'🟣',check:g=>g.realmIdx>=4},
+  {id:'huashen',n:'化神大能',d:'突破至化神境界',icon:'🔴',check:g=>g.realmIdx>=5},
+  {id:'rich',n:'家财万贯',d:'灵石达到5000',icon:'💰',check:g=>g.stones>=5000},
+  {id:'partner',n:'红颜知己',d:'结识第一位道侣（好感≥80）',icon:'💕',check:g=>g.npcs.some(n=>n.favor>=80)},
+  {id:'craft',n:'炼器大师',d:'首次合成法器',icon:'🔨',check:g=>Object.values(G.inventory).some(v=>v>0&&typeof v==='number')},
+  {id:'alchemy',n:'丹道初窥',d:'首次炼出丹药',icon:'🧪',check:g=>g.flags.firstBrew},
+  {id:'battle10',n:'身经百战',d:'累计10次战斗',icon:'⚔️',check:g=>(g.flags.battles||0)>=10},
+  {id:'herb',n:'采药能手',d:'收集20株草药',icon:'🌿',check:g=>Object.values(G.herbs).reduce((a,b)=>a+b,0)>=20},
+  {id:'travel',n:'游历四方',d:'解锁3个以上界域',icon:'🗺️',check:g=>g.realmIdx>=2},
+  {id:'luck',n:'天选之人',d:'气运达到100',icon:'🍀',check:g=>g.attrs.qiyun>=100},
+];
+function checkAchs(){
+  ACH_DEFS.forEach(a=>{if(!G.achievements[a.id]&&a.check(G)){G.achievements[a.id]=true;toast(`🏆 成就解锁：${a.n}`,'🏆');addLog(`🏆 成就：${a.n}`,'special')}});
+  if(!G.flags.firstBrew&&Object.keys(G.inventory).some(k=>k.includes('丹')&&!k.includes('废')))G.flags.firstBrew=true;
+}
+function renderAchievements(){
+  let unlocked=ACH_DEFS.filter(a=>G.achievements[a.id]).length;
+  return `
+    <div class="panel-title">🏆 成就 <span class="sub">已解锁 ${unlocked}/${ACH_DEFS.length}</span></div>
+    <div style="margin:12px 0"><div class="bar-wrap" style="height:12px"><div class="bar bar-gold" style="width:${(unlocked/ACH_DEFS.length)*100}%"></div></div></div>
+    <div class="ach-grid">
+      ${ACH_DEFS.map(a=>`<div class="ach-card ${G.achievements[a.id]?'unlocked':'locked'}"><div class="ach-icon">${G.achievements[a.id]?a.icon:'🔒'}</div><div class="ach-text"><div class="ach-name">${G.achievements[a.id]?a.n:'???'}</div><div class="ach-desc">${G.achievements[a.id]?a.d:'尚未解锁'}</div></div></div>`).join('')}
+    </div>
+  `;
+}
+
+// ===== SAVE/LOAD =====
+function saveGame(){localStorage.setItem(SAVE_KEY,JSON.stringify(G));renderBottom()}
+function loadGame(){let d=localStorage.getItem(SAVE_KEY);if(!d){toast('没有存档','📂');return}G=JSON.parse(d);if(!G.equipment)G.equipment={weapon:null,armor:null,accessory:null};if(!G.herbs)G.herbs={};if(!G.achievements)G.achievements={};if(!G.flags)G.flags={};window._cev=null;_nextAIEvt=null;if(!G.name)setPanel('事件');else setPanel('属性');render();toast('读档成功','📂')}
+function resetGame(){if(!confirm('确定重新开始？进度将丢失。'))return;localStorage.removeItem(SAVE_KEY);G={name:'',realmIdx:0,level:0,exp:0,expToNext:100,attrs:{linggen:5,lingshu:'金',wuxing:50,gengu:50,jiyuan:50,qiyun:50,meili:50},physique:'凡体',birth:'散修遗孤',hp:50,maxHp:50,stones:50,inventory:{},fragments:{},equipment:{weapon:null,armor:null,accessory:null},herbs:{},npcs:[],flags:{},turn:0,log:[],achievements:{}};alchSlots=[null,null,null];window._cev=null;_nextAIEvt=null;setPanel('事件');render()}
+
+// ===== SETTINGS =====
+function openSettings(){
+  h('dsKeyInput').value=DS_KEY;
+  h('dsModelInput').value=DS_MODEL;
+  h('settingsModal').classList.add('show');
+  setTimeout(()=>h('dsKeyInput').focus(),100);
+}
+function closeSettings(){h('settingsModal').classList.remove('show')}
+function saveSettings(){
+  let v=h('dsKeyInput').value.trim();
+  let m=h('dsModelInput').value.trim()||'deepseek-chat';
+  DS_KEY=v;DS_MODEL=m;
+  localStorage.setItem('ds_key',v);
+  localStorage.setItem('ds_model',m);
+  closeSettings();
+  toast(v?'API Key 已保存，将使用 AI 生成剧情':'API Key 已清除，使用内置事件池','⚙️');
+}
+
+// ===== INIT =====
+function init(){
+  bgCanvas.width=window.innerWidth;bgCanvas.height=window.innerHeight;
+  let d=localStorage.getItem(SAVE_KEY);
+  if(d){try{G=JSON.parse(d);if(!G.equipment)G.equipment={weapon:null,armor:null,accessory:null};if(!G.herbs)G.herbs={};if(!G.achievements)G.achievements={};if(!G.flags)G.flags={}}catch(e){}}
+  window._cev=null;_nextAIEvt=null;
+  DS_KEY=localStorage.getItem('ds_key')||'';
+  DS_MODEL=localStorage.getItem('ds_model')||'deepseek-chat';
+  if(G.name)setPanel('属性');else setPanel('事件');
+  initBg();drawBg();render();
+}
+document.addEventListener('keydown',e=>{
+  if(e.key==='1'&&window._cev&&window._cev.options.length>=1)handleOpt(0);
+  else if(e.key==='2'&&window._cev&&window._cev.options.length>=2)handleOpt(1);
+  else if(e.key==='3'&&window._cev&&window._cev.options.length>=3)handleOpt(2);
+  else if(e.key==='4'&&window._cev&&window._cev.options.length>=4)handleOpt(3);
+});
+init();
+</script>
+</body>
+</html>
